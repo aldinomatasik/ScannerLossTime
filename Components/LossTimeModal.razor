@@ -1,0 +1,45 @@
+﻿<div class="modal fade" id="LossTime" tabindex="-1" data-bs-backdrop="static" data-bs-keyboard="false" aria-labelledby="LossTimeLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content p-4">
+            <div class="modal-header">
+                <h2 class="fs-4 fw-bold" id="LossTimeLabel">Loss Time</h2>
+            </div>
+            <div class="modal-body">
+                <h4 class="mb-4 text-center">There is Loss Time in Production, What is the reason?</h4>
+
+                <form method="post" @onsubmit="HandleFormSubmit">
+                    <input type="hidden" name="LossTimeReason" @bind="SelectedReason" />
+
+                    <div class="d-flex gap-3 justify-content-center mb-2">
+                         <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Change Model")'>
+                            <h3 class="text-center p-4 fw-bold">Change Model</h3>
+                        </button>
+                        <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Material Shortage External")'>
+                            <h3 class="text-center p-4 fw-bold">Material Shortage External</h3>
+                        </button>
+                        </div>
+                     <div class="d-flex gap-3 justify-content-center">
+                          <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Material Shortage Inhouse")'>
+                            <h3 class="text-center p-4 fw-bold">Material Shortage Inhouse</h3>
+                        </button>
+                        </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public EventCallback<string> OnReasonSelected { get; set; }
+    private string SelectedReason { get; set; }
+
+    private void SetReason(string reason)
+    {
+        SelectedReason = reason;
+    }
+
+    private async Task HandleFormSubmit()
+    {
+        await OnReasonSelected.InvokeAsync(SelectedReason);
+    }
+}

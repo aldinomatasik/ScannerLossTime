@@ -1,0 +1,194 @@
+﻿@using LossTimeComponent.Models
+
+<div class="losstime-dashboard-container">
+    @if (LossEvents == null || !LossEvents.Any())
+    {
+        <p class="text-center"><em>No unassigned loss time events found. Good job!</em></p>
+    }
+    else
+    {
+        <div class="list-group-item losstime-card header-row d-none d-lg-flex">
+            <div class="col-lg-2">Machine Code</div>
+            <div class="col-lg-3">Start Time</div>
+            <div class="col-lg-3">End Time</div>
+            <div class="col-lg-1">Duration</div>
+            <div class="col-lg-3 text-lg-end">Action</div>
+        </div>
+
+        <div class="list-group">
+            @foreach (var lossEvent in LossEvents)
+            {
+                <div class="list-group-item losstime-card">
+                    <div class="row align-items-center">
+                        <div class="col-lg-2 col-md-6 col-12" data-label="Machine">@lossEvent.MachineCode</div>
+                        <div class="col-lg-3 col-md-6 col-12" data-label="Start">@lossEvent.StartTime.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                        <div class="col-lg-3 col-md-6 col-12" data-label="End">@lossEvent.EndDateTime.ToString("yyyy-MM-dd HH:mm:ss")</div>
+                        <div class="col-lg-1 col-md-6 col-12" data-label="Duration (s)">@lossEvent.DurationSeconds</div>
+                        <div class="col-lg-3 col-12 action-col">
+                            <div class="d-flex gap-2 justify-content-end">
+                                <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#reasonModal-@lossEvent.Id">
+                                    Assign
+                                </button>
+
+                                <form method="post" action="@PostBackUrl?handler=Delete" onsubmit="return confirm('Are you sure you want to delete this entry?');">
+                                    <input type="hidden" name="lossTimeId" value="@lossEvent.Id" />
+                                    <button type="submit" class="btn btn-danger btn-sm">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal fade" id="reasonModal-@lossEvent.Id" tabindex="-1" aria-hidden="true">
+                    <div class="modal-dialog modal-dialog-centered modal-xl">
+                        <div class="modal-content">
+
+                            <form method="post" action="@PostBackUrl?handler=AssignReason">
+                                <div class="modal-header">
+                                    <h5 class="modal-title">Select Reason</h5>
+                                    @* <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> *@
+                                </div>
+                                <div class="modal-body">
+                                    <p class="medium">
+                                        <strong>Machine:</strong> @lossEvent.MachineCode<br />
+                                        <strong>Time:</strong> @lossEvent.StartTime.ToString("g") - @lossEvent.EndDateTime.ToString("T")
+                                    </p>
+
+                                    <input type="hidden" name="lossTimeId" value="@lossEvent.Id" />
+                                    <input type="hidden" name="reason" id="selectedReason-@lossEvent.Id" />
+
+                                    <div id="mainReasonContainer-@lossEvent.Id" class="d-flex flex-wrap justify-content-center gap-2 mb-3 reason-buttons">
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Morning Assembly</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Model Changing Loss</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Material Shortage External</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Material Shortage Inhouse</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Quality Trouble</button>
+
+                                        <button type="button" class="btn btn-outline-danger flex-fill" onclick="selectReason(this, '@lossEvent.Id', true)">Machine & Tools Trouble</button>
+
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Rework</button> 
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Set Repairing Loss</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Material Shortage Internal</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Man Power Adjustment</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Gawse - External Loss</button>
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Mold Changing Loss</button>
+
+                                    </div>
+
+                                    <div id="machineTroubleContainer-@lossEvent.Id" class="mb-3 d-none" style="background-color: #f8d7da; padding: 10px; border-radius: 5px;">
+                                        <div class="d-flex justify-content-between align-items-center mb-2 reason-buttons">
+                                            <h6 class="text-danger m-0">Choose Detailed Machine & Tools Trouble:</h6>
+                                            <button type="button" class="btn btn-sm btn-secondary" onclick="backToMainReasons('@lossEvent.Id')">Close</button>
+                                        </div>
+
+                                        <div class="d-flex flex-wrap gap-2 justify-content-center reason-buttons">
+                                            @if (lossEvent.MachineCode == "MCH1-01")
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner FM CU')">Scanner FM CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Comp CU')">Scanner Comp CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Robot CU')">Scanner Robot CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Nameplate CU')">Scanner Nameplate CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Label CU')">Scanner Label CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Final CU')">Scanner Final CU</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Bending Condensor Reguler')">Bending Condensor Reguler</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Straping Band')">Straping Band</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Bending Condensor Bigcap')">Bending Condensor Bigcap</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Driver')">Driver</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Gas Charge')">Gas Charge</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Running Trip')">Running Trip</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Vaccum')">Vaccum</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Conveyor')">Conveyor</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Lifter Prouduct')">Lifter Prouduct</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Laser')">Laser</button>
+                                            }
+                                            else if (lossEvent.MachineCode == "MCH1-02")
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner FM CS')">Scanner FM CS</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Control Board')">Scanner Control Board</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Running')">Running</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Printer')">Printer</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Conveyor')">Conveyor</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Laser')">Laser</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner OI')">Scanner OI</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Scanner Nameplate')">Scanner Nameplate</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Lifter Product')">Lifter Product</button>
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'Straping Band')">Straping Band</button>
+                                            }
+                                            else
+                                            {
+                                                <button type="button" class="btn btn-sm btn-outline-dark" onclick="selectMachineDetail('@lossEvent.Id', 'General Trouble')">General Trouble</button>
+                                            }
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <label for="detailedReason-@lossEvent.Id" class="form-label">Detailed Reason (Optional / Auto-filled)</label>
+                                        <textarea class="form-control" name="detailedReason" id="detailedReason-@lossEvent.Id" rows="3"></textarea>
+                                    </div>
+                                </div>
+                                <div class="modal-footer reason-buttons">
+                                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                                    <button type="submit" class="btn btn-primary">Save Reason</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<script>
+    // Fungsi untuk memilih Reason Utama
+    function selectReason(button, eventId, isMachineTrouble) {
+        // 1. Reset tampilan tombol aktif di grup utama
+        const parent = button.closest('.reason-buttons');
+        parent.querySelectorAll('.btn').forEach(btn => btn.classList.remove('active'));
+
+        // 2. Set tombol yang diklik jadi aktif
+        button.classList.add('active');
+
+        // 3. Isi value ke hidden input 'reason'
+        const hiddenInput = document.getElementById('selectedReason-' + eventId);
+        hiddenInput.value = button.innerText;
+
+        // 4. Logika Popup Machine Trouble
+        const subMenu = document.getElementById('machineTroubleContainer-' + eventId);
+
+        if (isMachineTrouble) {
+            // Tampilkan sub-menu, sembunyikan menu utama (opsional, tapi lebih rapi jika menu utama tetap ada tapi sub menu muncul di bawahnya)
+            subMenu.classList.remove('d-none');
+        } else {
+            // Jika pilih reason lain, sembunyikan sub-menu dan kosongkan detail jika perlu
+            subMenu.classList.add('d-none');
+        }
+    }
+
+    // Fungsi saat tombol detail mesin diklik
+    function selectMachineDetail(eventId, detailText) {
+        // Isi textarea detailedReason dengan teks tombol yang diklik
+        const detailInput = document.getElementById('detailedReason-' + eventId);
+        detailInput.value = detailText;
+
+        // Optional: Beri visual feedback pada tombol detail yang dipilih
+        // (Bisa ditambahkan logika class 'active' seperti selectReason jika diinginkan)
+    }
+
+    // Fungsi tombol 'Kembali' di sub-menu
+    function backToMainReasons(eventId) {
+        const subMenu = document.getElementById('machineTroubleContainer-' + eventId);
+        subMenu.classList.add('d-none');
+
+        // Reset pilihan reason utama (opsional)
+        // document.getElementById('selectedReason-' + eventId).value = "";
+    }
+</script>
+
+@code {
+    [Parameter]
+    public List<UnassignedLossEvent>? LossEvents { get; set; }
+    [Parameter]
+    public string PostBackUrl { get; set; } = "/Scanner/LossTimeManagement";
+}
