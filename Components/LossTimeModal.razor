@@ -6,32 +6,44 @@
             </div>
             <div class="modal-body">
                 <h4 class="mb-4 text-center">There is Loss Time in Production, What is the reason?</h4>
-
                 <form method="post" @onsubmit="HandleFormSubmit">
                     <input type="hidden" name="LossTimeReason" @bind="SelectedReason" />
-
                     <div class="d-flex gap-3 justify-content-center mb-2">
-                         <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Change Model")'>
+                        <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Change Model")'>
                             <h3 class="text-center p-4 fw-bold">Change Model</h3>
                         </button>
                         <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Material Shortage External")'>
                             <h3 class="text-center p-4 fw-bold">Material Shortage External</h3>
                         </button>
-                        </div>
-                     <div class="d-flex gap-3 justify-content-center">
-                          <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Material Shortage Inhouse")'>
+                    </div>
+                    <div class="d-flex gap-3 justify-content-center">
+                        <button type="submit" class="btn w-75 btn-outline-primary" @onclick='() => SetReason("Material Shortage Inhouse")'>
                             <h3 class="text-center p-4 fw-bold">Material Shortage Inhouse</h3>
                         </button>
-                        </div>
+                    </div>
                 </form>
             </div>
         </div>
     </div>
 </div>
 
+@if (_showToast)
+{
+    <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 9999">
+        <div class="toast show align-items-center text-bg-success border-0" role="alert">
+            <div class="d-flex">
+                <div class="toast-body fw-semibold">
+                    ✅ Reason berhasil di-assign!
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     [Parameter] public EventCallback<string> OnReasonSelected { get; set; }
     private string SelectedReason { get; set; }
+    private bool _showToast = false;
 
     private void SetReason(string reason)
     {
@@ -41,5 +53,10 @@
     private async Task HandleFormSubmit()
     {
         await OnReasonSelected.InvokeAsync(SelectedReason);
+        _showToast = true;
+        StateHasChanged();
+        await Task.Delay(3000);
+        _showToast = false;
+        StateHasChanged();
     }
 }

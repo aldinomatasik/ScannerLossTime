@@ -1,5 +1,17 @@
 ﻿@using LossTimeComponent.Models
 
+<!-- Toast Warning -->
+<div class="position-fixed top-0 end-0 p-3" style="z-index: 9999">
+    <div id="warningToast" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+            <div class="toast-body">
+                ⚠️ Please select a Machine & Tools detail first!
+            </div>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+    </div>
+</div>
+
 <div class="losstime-dashboard-container">
     @if (LossEvents == null || !LossEvents.Any())
     {
@@ -45,10 +57,9 @@
                     <div class="modal-dialog modal-dialog-centered modal-xl">
                         <div class="modal-content">
 
-                            <form method="post" action="@PostBackUrl?handler=AssignReason">
+                            <form method="post" action="@PostBackUrl?handler=AssignReason" onsubmit="return validateForm('@lossEvent.Id')">
                                 <div class="modal-header">
                                     <h5 class="modal-title">Select Reason</h5>
-                                    @* <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button> *@
                                 </div>
                                 <div class="modal-body">
                                     <p class="medium">
@@ -58,6 +69,8 @@
 
                                     <input type="hidden" name="lossTimeId" value="@lossEvent.Id" />
                                     <input type="hidden" name="reason" id="selectedReason-@lossEvent.Id" />
+                                    <input type="hidden" id="isMachineTrouble-@lossEvent.Id" value="false" />
+                                    <input type="hidden" id="detailSelected-@lossEvent.Id" value="false" />
 
                                     <div id="mainReasonContainer-@lossEvent.Id" class="d-flex flex-wrap justify-content-center gap-2 mb-3 reason-buttons">
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Morning Assembly</button>
@@ -68,13 +81,12 @@
 
                                         <button type="button" class="btn btn-outline-danger flex-fill" onclick="selectReason(this, '@lossEvent.Id', true)">Machine & Tools Trouble</button>
 
-                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Rework</button> 
+                                        <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Rework</button>
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Set Repairing Loss</button>
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Material Shortage Internal</button>
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Man Power Adjustment</button>
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Gawse - External Loss</button>
                                         <button type="button" class="btn btn-outline-primary flex-fill" onclick="selectReason(this, '@lossEvent.Id', false)">Mold Changing Loss</button>
-
                                     </div>
 
                                     <div id="machineTroubleContainer-@lossEvent.Id" class="mb-3 d-none" style="background-color: #f8d7da; padding: 10px; border-radius: 5px;">
@@ -122,6 +134,7 @@
                                             }
                                         </div>
                                     </div>
+
                                     <div class="mb-3">
                                         <label for="detailedReason-@lossEvent.Id" class="form-label">Detailed Reason (Optional / Auto-filled)</label>
                                         <textarea class="form-control" name="detailedReason" id="detailedReason-@lossEvent.Id" rows="3"></textarea>
@@ -141,48 +154,71 @@
 </div>
 
 <script>
-    // Fungsi untuk memilih Reason Utama
     function selectReason(button, eventId, isMachineTrouble) {
-        // 1. Reset tampilan tombol aktif di grup utama
         const parent = button.closest('.reason-buttons');
         parent.querySelectorAll('.btn').forEach(btn => btn.classList.remove('active'));
-
-        // 2. Set tombol yang diklik jadi aktif
         button.classList.add('active');
 
-        // 3. Isi value ke hidden input 'reason'
         const hiddenInput = document.getElementById('selectedReason-' + eventId);
         hiddenInput.value = button.innerText;
 
-        // 4. Logika Popup Machine Trouble
         const subMenu = document.getElementById('machineTroubleContainer-' + eventId);
+        const isMachineTroubleFlag = document.getElementById('isMachineTrouble-' + eventId);
+        const detailSelectedFlag = document.getElementById('detailSelected-' + eventId);
 
         if (isMachineTrouble) {
-            // Tampilkan sub-menu, sembunyikan menu utama (opsional, tapi lebih rapi jika menu utama tetap ada tapi sub menu muncul di bawahnya)
             subMenu.classList.remove('d-none');
+            isMachineTroubleFlag.value = 'true';
+            detailSelectedFlag.value = 'false';
         } else {
-            // Jika pilih reason lain, sembunyikan sub-menu dan kosongkan detail jika perlu
             subMenu.classList.add('d-none');
+            isMachineTroubleFlag.value = 'false';
+            detailSelectedFlag.value = 'false';
         }
     }
 
-    // Fungsi saat tombol detail mesin diklik
     function selectMachineDetail(eventId, detailText) {
-        // Isi textarea detailedReason dengan teks tombol yang diklik
         const detailInput = document.getElementById('detailedReason-' + eventId);
         detailInput.value = detailText;
 
-        // Optional: Beri visual feedback pada tombol detail yang dipilih
-        // (Bisa ditambahkan logika class 'active' seperti selectReason jika diinginkan)
+        document.getElementById('detailSelected-' + eventId).value = 'true';
+
+        // Highlight tombol yang dipilih
+        const subMenu = document.getElementById('machineTroubleContainer-' + eventId);
+        subMenu.querySelectorAll('.btn').forEach(btn => btn.classList.remove('active'));
+        event.target.classList.add('active');
     }
 
-    // Fungsi tombol 'Kembali' di sub-menu
     function backToMainReasons(eventId) {
         const subMenu = document.getElementById('machineTroubleContainer-' + eventId);
         subMenu.classList.add('d-none');
+    }
 
-        // Reset pilihan reason utama (opsional)
-        // document.getElementById('selectedReason-' + eventId).value = "";
+    function validateForm(eventId) {
+        const isMachineTrouble = document.getElementById('isMachineTrouble-' + eventId).value === 'true';
+        const detailSelected = document.getElementById('detailSelected-' + eventId).value === 'true';
+        const selectedReason = document.getElementById('selectedReason-' + eventId).value;
+
+        // Validasi: reason utama harus dipilih
+        if (!selectedReason) {
+            showWarningToast('⚠️ Please select a reason first!');
+            return false;
+        }
+
+        // Validasi: jika Machine Trouble, detail wajib dipilih → toast muncul
+        if (isMachineTrouble && !detailSelected) {
+            showWarningToast('⚠️ Please select a Machine & Tools detail first!');
+            return false;
+        }
+
+        return true;
+    }
+
+    function showWarningToast(message) {
+        const toastEl = document.getElementById('warningToast');
+        toastEl.querySelector('.toast-body').innerText = message;
+        const toast = new bootstrap.Toast(toastEl, { delay: 3000 });
+        toast.show();
     }
 </script>
 
@@ -190,5 +226,5 @@
     [Parameter]
     public List<UnassignedLossEvent>? LossEvents { get; set; }
     [Parameter]
-    public string PostBackUrl { get; set; } = "/Scanner/LossTimeManagement";
+    public string PostBackUrl { get; set; } = "/Scanner/LossTimeCS";
 }
